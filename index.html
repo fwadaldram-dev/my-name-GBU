@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>فؤاد الدرام - فاحص أداء كارت الشاشة</title>
+
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --bg-image: url('my-photo.jpg');
+      --overlay-color: rgba(255, 255, 255, 0.72);
+      --text-color: #535353;
+      --subtext-color: #757575;
+      --accent-color: #1a73e8;
+      --btn-bg: #f1f3f4;
+      --btn-hover: #e8eaed;
+      --border-color: #dadce0;
+    }
+
+    body.dark-mode {
+      --bg-color: #202124;
+      --bg-image: url('my-photo.jpg');
+      --overlay-color: rgba(32, 33, 36, 0.72);
+      --text-color: #e8eaed;
+      --subtext-color: #9aa0a6;
+      --accent-color: #8ab4f8;
+      --btn-bg: #303134;
+      --btn-hover: #3c4043;
+      --border-color: #5f6368;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      background-image: linear-gradient(var(--overlay-color), var(--overlay-color)), var(--bg-image);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      color: var(--text-color);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    .site-nav {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      gap: 8px;
+    }
+
+    .site-nav a {
+      color: var(--text-color);
+      text-decoration: none;
+      background: var(--btn-bg);
+      border: 1px solid var(--border-color);
+      padding: 8px 13px;
+      border-radius: 18px;
+      font-size: 13px;
+      transition: background-color 0.2s ease;
+    }
+
+    .site-nav a:hover {
+      background: var(--btn-hover);
+    }
+
+    .top-controls {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      display: flex;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .control-btn {
+      background: var(--btn-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.2s ease;
+    }
+
+    .control-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .main-container {
+      width: 100%;
+      max-width: 650px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    #game-wrapper {
+      width: 100%;
+      position: relative;
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .gpu-telemetry-bar {
+      width: 100%;
+      background: var(--btn-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .gpu-telemetry-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .gpu-telemetry-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .gpu-badge {
+      font-weight: 600;
+      color: var(--accent-color);
+    }
+
+    .error-info {
+      text-align: right;
+      width: 100%;
+      transition: opacity 0.3s ease;
+    }
+
+    .error-info.hidden {
+      opacity: 0.4;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 15px;
+      color: var(--subtext-color);
+      margin-bottom: 16px;
+      line-height: 1.8;
+    }
+
+    .err-code {
+      font-size: 12px;
+      color: var(--subtext-color);
+      font-family: monospace;
+      letter-spacing: 0.5px;
+    }
+
+    .mobile-controls {
+      display: none;
+      width: 100%;
+      max-width: 650px;
+      justify-content: space-between;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .mobile-btn {
+      flex: 1;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: bold;
+      background: var(--btn-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      text-align: center;
+      touch-action: manipulation;
+    }
+
+    .mobile-btn:active {
+      background: var(--btn-hover);
+    }
+
+    @media (max-width: 768px) {
+      .mobile-controls {
+        display: flex;
+      }
+
+      .top-controls {
+        top: 68px;
+        left: 12px;
+      }
+
+      .site-nav {
+        top: 12px;
+        right: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-nav" aria-label="التنقل الرئيسي">
+    <a href="index.html">اللعبة</a>
+    <a href="about.html">معلومات عن النتيجة</a>
+  </header>
+
+  <div class="top-controls">
+    <button id="theme-toggle" class="control-btn" title="تبديل المظهر">
+      <span id="theme-icon">🌙</span>
+      <span id="theme-text">الوضع الداكن</span>
+    </button>
+    <button id="sound-toggle" class="control-btn" title="تبديل الصوت">
+      <span id="sound-icon">🔊</span>
+      <span>غلق الصوت ياغالي</span>
+    </button>
+  </div>
+
+  <main class="main-container">
+    <section id="game-wrapper" aria-label="لعبة فحص كارت الشاشة">
+      <canvas id="gameCanvas" width="600" height="160"></canvas>
+    </section>
+
+    <section class="gpu-telemetry-bar" id="gpuTelemetry" aria-label="مؤشرات فحص كارت الشاشة">
+      <div class="gpu-telemetry-row">
+        <span>الكارت المكتشف: <strong id="gpu-renderer">جارٍ الفحص...</strong></span>
+        <span class="gpu-badge" id="gpu-tier">الفئة: --</span>
+      </div>
+      <div class="gpu-telemetry-row">
+        <span>المزود: <strong id="gpu-vendor">--</strong></span>
+        <span>الإطارات الحالية: <strong id="live-fps">-- FPS</strong></span>
+        <span>معامل سرعة الكارت: <strong id="gpu-speed-factor">1.00x</strong></span>
+        <span>حالة الضغط/الحرارة: <strong id="load-status">طبيعي</strong></span>
+      </div>
+    </section>
+
+    <section class="error-info" id="errorInfo">
+      <h1>تم تطوير لعبة الديناصور من قبل Fuad AL dram</h1>
+      <p>وضع فحص أداء كارت الشاشة:</p>
+      <p>
+        تبدأ اللعبة بفحص كارت الشاشة، وتجعل سرعة اللعبة تتأثر مباشرة بقوة الكارت ومعدل الإطارات (FPS) وحالة الضغط أو الحرارة دون زيادة سرعة عشوائية مع الوقت. عند الخسارة يظهر التقرير الكامل في صفحة النتائج.
+      </p>
+      <div class="err-code">ERR_INTERNET_DISCONNECTED</div>
+    </section>
+
+    <section class="mobile-controls" aria-label="أزرار التحكم">
+      <button class="mobile-btn" id="btn-duck">⬇️ انحناء</button>
+      <button class="mobile-btn" id="btn-jump">⬆️ قفز</button>
+    </section>
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. عناصر الواجهة وإعدادات المظهر والصوت
+    // ==========================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const themeText = document.getElementById('theme-text');
+    const soundToggle = document.getElementById('sound-toggle');
+    const soundIcon = document.getElementById('sound-icon');
+    const errorInfo = document.getElementById('errorInfo');
+
+    const gpuRendererEl = document.getElementById('gpu-renderer');
+    const gpuVendorEl = document.getElementById('gpu-vendor');
+    const gpuTierEl = document.getElementById('gpu-tier');
+    const liveFpsEl = document.getElementById('live-fps');
+    const gpuSpeedFactorEl = document.getElementById('gpu-speed-factor');
+    const loadStatusEl = document.getElementById('load-status');
+
+    let isDarkMode = localStorage.getItem('dinoDarkMode') !== 'false';
+    let isMuted = false;
+    let audioCtx = null;
+
+    function applyTheme() {
+      document.body.classList.toggle('dark-mode', isDarkMode);
+      themeIcon.textContent = isDarkMode ? '☀️' : '🌙';
+      themeText.textContent = isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن';
+    }
+
+    themeToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isDarkMode = !isDarkMode;
+      localStorage.setItem('dinoDarkMode', isDarkMode);
+      applyTheme();
+      if (!isPlaying) draw();
+    });
+
+    applyTheme();
+
+    function playSound(type) {
+      if (isMuted) return;
+
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+      const tones = {
+        jump: [180, 520, 0.12, 'square'],
+        score: [587, 880, 0.22, 'square'],
+        hit: [140, 45, 0.25, 'sawtooth'],
+        coin: [988, 1319, 0.16, 'sine']
+      };
+
+      const [startFreq, endFreq, duration, waveType] = tones[type];
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    soundToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isMuted = !isMuted;
+      soundIcon.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    // ==========================================
+    // 2. فحص كارت الشاشة وربط سرعة اللعبة بالأداء
+    // ==========================================
+    function detectGpuInfo() {
+      const fallback = {
+        vendor: 'غير معروف عبر المتصفح',
+        renderer: 'معالج رسومي عام (WebGL)',
+        gpuType: 'غير محدد',
+        tier: 'متوسط / قياسي',
+        baseMultiplier: 1.0,
+        webGlVersion: 'غير متوفر'
+      };
+
+      try {
+        const probeCanvas = document.createElement('canvas');
+        const gl =
+          probeCanvas.getContext('webgl2') ||
+          probeCanvas.getContext('webgl') ||
+          probeCanvas.getContext('experimental-webgl');
+
+        if (!gl) return fallback;
+
+        const webGlVersion = gl.getParameter(gl.VERSION) || 'WebGL';
+        const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+
+        let vendor = gl.getParameter(gl.VENDOR) || fallback.vendor;
+        let renderer = gl.getParameter(gl.RENDERER) || fallback.renderer;
+
+        if (debugInfo) {
+          vendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) || vendor;
+          renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || renderer;
+        }
+
+        const lower = renderer.toLowerCase();
+
+        let gpuType = 'مدمج أو غير مصنف';
+        if (
+          lower.includes('rtx') ||
+          lower.includes('gtx') ||
+          lower.includes('radeon rx') ||
+          lower.includes('arc')
+        ) {
+          gpuType = 'كارت شاشة منفصل / عالي الأداء';
+        } else if (
+          lower.includes('uhd') ||
+          lower.includes('iris') ||
+          lower.includes('vega') ||
+          lower.includes('mali') ||
+          lower.includes('adreno') ||
+          lower.includes('apple')
+        ) {
+          gpuType = 'كارت شاشة مدمج أو معالج رسومي مدمج';
+        }
+
+        let tier = 'مستوى متوسط';
+        let baseMultiplier = 1.0;
+
+        if (
+          lower.includes('rtx 40') ||
+          lower.includes('rtx 50') ||
+          lower.includes('rtx 3080') ||
+          lower.includes('rtx 3090') ||
+          lower.includes('rx 7900') ||
+          lower.includes('rx 7800') ||
+          lower.includes('apple m3') ||
+          lower.includes('apple m4')
+        ) {
+          tier = 'عالي جداً (سريع)';
+          baseMultiplier = 1.25;
+        } else if (
+          lower.includes('rtx') ||
+          lower.includes('gtx 1660') ||
+          lower.includes('rx 6600') ||
+          lower.includes('rx 6700') ||
+          lower.includes('iris xe') ||
+          lower.includes('apple m1') ||
+          lower.includes('apple m2')
+        ) {
+          tier = 'جيد / متوسط مرتفع';
+          baseMultiplier = 1.1;
+        } else if (
+          lower.includes('uhd 620') ||
+          lower.includes('uhd 630') ||
+          lower.includes('hd graphics') ||
+          lower.includes('swiftshader')
+        ) {
+          tier = 'منخفض / اقتصادي (قد يبطئ تحت الضغط)';
+          baseMultiplier = 0.85;
+        }
+
+        return { vendor, renderer, gpuType, tier, baseMultiplier, webGlVersion };
+      } catch {
+        return fallback;
+      }
+    }
+
+    const gpuInfo = detectGpuInfo();
+    gpuRendererEl.textContent = gpuInfo.renderer;
+    gpuVendorEl.textContent = gpuInfo.vendor;
+    gpuTierEl.textContent = `${gpuInfo.gpuType} | ${gpuInfo.tier}`;
+
+    let fpsSamples = [];
+    let currentFps = 60;
+    let minFps = Infinity;
+    let maxFps = 0;
+    let avgFps = 60;
+    let dropEvents = 0;
+    let peakFpsBaseline = 0;
+    let lastFrameTime = null;
+    let activeSpeedMultiplier = gpuInfo.baseMultiplier;
+
+    function computeGpuSpeedMultiplier() {
+      const fpsRatio = Math.max(0.45, Math.min(1.4, currentFps / 60));
+      let factor = gpuInfo.baseMultiplier * (0.45 + 0.55 * fpsRatio);
+
+      if (dropEvents >= 5) {
+        factor *= 0.72;
+      } else if (dropEvents > 0) {
+        factor *= 0.88;
+      }
+
+      return Math.max(0.45, Math.min(1.5, Number(factor.toFixed(2))));
+    }
+
+    function updateTelemetryUI() {
+      liveFpsEl.textContent = `${Math.round(currentFps)} FPS`;
+      gpuSpeedFactorEl.textContent = `${activeSpeedMultiplier.toFixed(2)}x`;
+
+      if (dropEvents >= 5 || activeSpeedMultiplier < 0.75) {
+        loadStatusEl.textContent = 'تباطؤ ملحوظ (حرارة مرتفعة أو حمل ثقيل)';
+      } else if (dropEvents > 0 || activeSpeedMultiplier < 0.95) {
+        loadStatusEl.textContent = 'تذبذب وتباطؤ طفيف في الأداء';
+      } else {
+        loadStatusEl.textContent = 'مستقر وسريع';
+      }
+    }
+
+    function recordFrameFps(deltaSeconds) {
+      if (deltaSeconds <= 0) return;
+      const instantFps = Math.min(240, 1 / deltaSeconds);
+      currentFps = currentFps * 0.8 + instantFps * 0.2;
+
+      fpsSamples.push(instantFps);
+      if (instantFps < minFps) minFps = instantFps;
+      if (instantFps > maxFps) maxFps = instantFps;
+
+      if (instantFps > peakFpsBaseline) {
+        peakFpsBaseline = instantFps;
+      }
+
+      if (peakFpsBaseline > 35 && instantFps < peakFpsBaseline * 0.65) {
+        dropEvents++;
+      }
+
+      const sum = fpsSamples.reduce((acc, v) => acc + v, 0);
+      avgFps = fpsSamples.length ? sum / fpsSamples.length : 60;
+      activeSpeedMultiplier = computeGpuSpeedMultiplier();
+      updateTelemetryUI();
+    }
+
+    // ==========================================
+    // 3. ثوابت ومتغيرات حالة اللعبة
+    // ==========================================
+    const GROUND_Y = 140;
+    const GRAVITY_PER_SEC = 2340;
+    const JUMP_FORCE_PER_SEC = -690;
+    const BASE_GAME_SPEED = 380; // سرعة أساسية ثابتة تعتمد على معامل الكارت دون تسارع مع الوقت
+
+    let isPlaying = false;
+    let isGameOver = false;
+    let score = 0;
+    let coinsCollected = 0;
+    let highScore = parseInt(localStorage.getItem('dinoHighScore'), 10) || 0;
+    let gameSpeed = BASE_GAME_SPEED;
+    let lastScoreMilestone = 0;
+
+    let jumpPresses = 0;
+    let duckPresses = 0;
+    let gameStartTime = 0;
+
+    let obstacles = [];
+    let obstacleTimer = 0.85;
+    let coins = [];
+
+    const clouds = [
+      { x: 150, y: 30 },
+      { x: 420, y: 45 }
+    ];
+
+    const groundBumps = Array.from({ length: 25 }, () => ({
+      x: Math.random() * canvas.width,
+      w: Math.random() * 6 + 2,
+      yOffset: Math.random() * 6 + 3
+    }));
+
+    // ==========================================
+    // 4. كائن الديناصور
+    // ==========================================
+    const dino = {
+      x: 45,
+      y: 96,
+      width: 40,
+      height: 44,
+      dy: 0,
+      isJumping: false,
+      isDucking: false,
+      legFrame: 0,
+      legTimer: 0,
+
+      jump() {
+        if (!this.isJumping && !this.isDucking) {
+          this.dy = JUMP_FORCE_PER_SEC;
+          this.isJumping = true;
+          playSound('jump');
+        }
+      },
+
+      duck(state) {
+        this.isDucking = state;
+        if (this.isJumping && state) {
+          this.dy = Math.max(this.dy + 520, 780);
+        }
+
+        if (this.isDucking && !this.isJumping) {
+          this.height = 26;
+          this.width = 52;
+          this.y = GROUND_Y - 26;
+        } else if (!this.isJumping) {
+          this.height = 44;
+          this.width = 40;
+          this.y = GROUND_Y - 44;
+        }
+      },
+
+      update(effectiveDt) {
+        if (this.isJumping) {
+          this.y += this.dy * effectiveDt;
+          this.dy += GRAVITY_PER_SEC * effectiveDt;
+
+          const targetHeight = this.isDucking ? 26 : 44;
+          if (this.y >= GROUND_Y - targetHeight) {
+            this.isJumping = false;
+            this.dy = 0;
+            this.height = targetHeight;
+            this.width = this.isDucking ? 52 : 40;
+            this.y = GROUND_Y - this.height;
+          }
+        }
+
+        if (isPlaying && !this.isJumping) {
+          this.legTimer += effectiveDt;
+          if (this.legTimer >= 0.1) {
+            this.legTimer = 0;
+            this.legFrame = this.legFrame === 0 ? 1 : 0;
+          }
+        }
+      },
+
+      draw(color, bg) {
+        ctx.fillStyle = color;
+
+        if (this.isDucking && !this.isJumping) {
+          ctx.fillRect(this.x, this.y + 6, 36, 14);
+          ctx.fillRect(this.x + 34, this.y + 2, 18, 12);
+          ctx.fillRect(this.x - 4, this.y + 4, 6, 8);
+
+          ctx.fillStyle = bg;
+          ctx.fillRect(this.x + 42, this.y + 5, 3, 3);
+          ctx.fillStyle = color;
+
+          if (this.legFrame === 0) {
+            ctx.fillRect(this.x + 10, this.y + 20, 4, 6);
+            ctx.fillRect(this.x + 22, this.y + 20, 4, 3);
+          } else {
+            ctx.fillRect(this.x + 10, this.y + 20, 4, 3);
+            ctx.fillRect(this.x + 22, this.y + 20, 4, 6);
+          }
+        } else {
+          ctx.fillRect(this.x + 18, this.y, 20, 14);
+          ctx.fillRect(this.x + 18, this.y + 14, 14, 4);
+          ctx.fillRect(this.x + 12, this.y + 14, 14, 18);
+          ctx.fillRect(this.x + 6, this.y + 20, 18, 14);
+          ctx.fillRect(this.x, this.y + 16, 6, 12);
+          ctx.fillRect(this.x + 3, this.y + 22, 5, 10);
+          ctx.fillRect(this.x + 26, this.y + 20, 6, 3);
+          ctx.fillRect(this.x + 30, this.y + 20, 2, 5);
+
+          ctx.fillStyle = bg;
+          ctx.fillRect(this.x + 23, this.y + 3, 3, 3);
+          ctx.fillStyle = color;
+
+          if (this.isJumping || !isPlaying) {
+            ctx.fillRect(this.x + 12, this.y + 34, 4, 10);
+            ctx.fillRect(this.x + 20, this.y + 34, 4, 10);
+          } else if (this.legFrame === 0) {
+            ctx.fillRect(this.x + 12, this.y + 34, 4, 10);
+            ctx.fillRect(this.x + 20, this.y + 34, 4, 5);
+          } else {
+            ctx.fillRect(this.x + 12, this.y + 34, 4, 5);
+            ctx.fillRect(this.x + 20, this.y + 34, 4, 10);
+          }
+        }
+      }
+    };
+
+    // ==========================================
+    // 5. العقبات والعملات والبيئة والواجهة
+    // ==========================================
+    function spawnObstacle() {
+      const isBird = Math.random() < 0.35;
+      let y, h, w, count, type;
+
+      if (isBird) {
+        const heights = [GROUND_Y - 24, GROUND_Y - 46, GROUND_Y - 68];
+        y = heights[Math.floor(Math.random() * heights.length)];
+        w = 36;
+        h = 24;
+        type = 'bird';
+      } else {
+        count = Math.random() < 0.35 ? 2 : (Math.random() < 0.15 ? 3 : 1);
+        h = Math.random() > 0.45 ? 42 : 30;
+        w = count * 16;
+        y = GROUND_Y - h;
+        type = 'cactus';
+      }
+
+      obstacles.push({
+        type,
+        x: canvas.width + 20,
+        y,
+        width: w,
+        height: h,
+        count,
+        wingFrame: 0,
+        wingTimer: 0
+      });
+
+      if (Math.random() < 0.5) {
+        coins.push({
+          x: canvas.width + 30,
+          y: Math.max(30, y - 40),
+          radius: 7,
+          collected: false
+        });
+      }
+    }
+
+    function drawObstacles(color) {
+      ctx.fillStyle = color;
+      obstacles.forEach((o) => {
+        if (o.type === 'cactus') {
+          for (let i = 0; i < o.count; i++) {
+            const x = o.x + i * 16;
+            ctx.fillRect(x + 5, o.y, 6, o.height);
+            ctx.fillRect(x, o.y + 10, 5, 4);
+            ctx.fillRect(x, o.y + 5, 3, 9);
+            ctx.fillRect(x + 11, o.y + 14, 5, 4);
+            ctx.fillRect(x + 13, o.y + 8, 3, 10);
+          }
+        } else {
+          ctx.fillRect(o.x + 8, o.y + 10, 20, 8);
+          ctx.fillRect(o.x, o.y + 8, 10, 5);
+          ctx.fillRect(o.x + 28, o.y + 12, 8, 4);
+          if (o.wingFrame === 0) {
+            ctx.fillRect(o.x + 12, o.y, 8, 10);
+          } else {
+            ctx.fillRect(o.x + 12, o.y + 18, 8, 8);
+          }
+        }
+      });
+    }
+
+    function drawCoins() {
+      coins.forEach((c) => {
+        if (c.collected) return;
+
+        ctx.fillStyle = '#8C5A00';
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.radius + 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#B87D00';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('$', c.x, c.y + 3);
+      });
+    }
+
+    function drawEnvironment(color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, GROUND_Y, canvas.width, 1.5);
+
+      groundBumps.forEach((b) => {
+        ctx.fillRect(b.x, GROUND_Y + b.yOffset, b.w, 1.5);
+      });
+
+      ctx.globalAlpha = 0.35;
+      clouds.forEach((c) => {
+        ctx.fillRect(c.x + 8, c.y, 24, 6);
+        ctx.fillRect(c.x, c.y + 4, 40, 6);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function drawUI(color) {
+      ctx.fillStyle = color;
+      ctx.font = 'bold 15px monospace';
+      ctx.textAlign = 'right';
+
+      const formattedHigh = String(Math.floor(highScore)).padStart(5, '0');
+      const formattedScore = String(Math.floor(score)).padStart(5, '0');
+      ctx.fillText(`HI ${formattedHigh}  ${formattedScore}`, canvas.width - 10, 22);
+
+      ctx.fillStyle = '#FFD700';
+      ctx.fillText(`🪙 ${coinsCollected}`, canvas.width - 10, 42);
+
+      if (!isPlaying && !isGameOver) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = color;
+        ctx.font = 'bold 13px sans-serif';
+        const shortGpu = gpuInfo.renderer.slice(0, 42);
+        ctx.fillText(`فحص الكارت: ${shortGpu} (${gpuInfo.baseMultiplier}x) — اضغط للبدء`, canvas.width / 2, 68);
+      }
+
+      if (isGameOver) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = color;
+        ctx.font = 'bold 20px monospace';
+        ctx.fillText('G A M E   O V E R', canvas.width / 2, 65);
+
+        ctx.fillRect(canvas.width / 2 - 18, 80, 36, 30);
+        ctx.fillStyle = isDarkMode ? '#202124' : '#ffffff';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText('↻', canvas.width / 2, 101);
+      }
+    }
+
+    function draw() {
+      const fg = isDarkMode ? '#e8eaed' : '#535353';
+      const bg = isDarkMode ? '#202124' : '#ffffff';
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawEnvironment(fg);
+      drawObstacles(fg);
+      drawCoins();
+      dino.draw(fg, bg);
+      drawUI(fg);
+    }
+
+    // ==========================================
+    // 6. منطق اللعبة والتصادم وحفظ تقرير كارت الشاشة
+    // ==========================================
+    function checkCollision(d, o) {
+      const padding = 6;
+      return (
+        d.x + padding < o.x + o.width - padding &&
+        d.x + d.width - padding > o.x + padding &&
+        d.y + padding < o.y + o.height - padding &&
+        d.y + d.height - padding > o.y + padding
+      );
+    }
+
+    function startBenchmarkAndGame() {
+      isPlaying = true;
+      isGameOver = false;
+      score = 0;
+      coinsCollected = 0;
+      lastScoreMilestone = 0;
+      gameSpeed = BASE_GAME_SPEED;
+      obstacles = [];
+      coins = [];
+      obstacleTimer = 0.85;
+
+      jumpPresses = 0;
+      duckPresses = 0;
+      gameStartTime = Date.now();
+      lastFrameTime = performance.now();
+
+      fpsSamples = [];
+      minFps = Infinity;
+      maxFps = 0;
+      avgFps = 60;
+      dropEvents = 0;
+      peakFpsBaseline = 0;
+      activeSpeedMultiplier = gpuInfo.baseMultiplier;
+
+      dino.y = GROUND_Y - 44;
+      dino.dy = 0;
+      dino.isJumping = false;
+      dino.duck(false);
+
+      errorInfo.classList.add('hidden');
+      updateTelemetryUI();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function evaluatePerformanceVerdict() {
+      const safeMin = Number.isFinite(minFps) ? Math.round(minFps) : 0;
+      const safeMax = Math.round(maxFps);
+      const safeAvg = Math.round(avgFps);
+
+      let verdict = 'أداء ممتاز وسريع';
+      let reason = 'الأداء مستقر واللعبة تعمل بسرعة الكارت دون تباطؤ.';
+
+      if (dropEvents >= 5 || safeAvg < 30 || activeSpeedMultiplier < 0.75) {
+        verdict = 'أداء بطيء / تباطؤ بسبب الضغط أو الحرارة';
+        reason = 'تباطأت اللعبة نتيجة تراجع الإطارات بسبب حرارة الجهاز أو تشغيل برامج ثقيلة.';
+      } else if (safeAvg < 50 || dropEvents > 0 || activeSpeedMultiplier < 0.95) {
+        verdict = 'أداء متوسط / تذبذب طفيف';
+        reason = 'اللعبة قابلة للعب مع بعض التباطؤ المؤقت عند تغير الحمل على الكارت.';
+      }
+
+      return {
+        verdict,
+        reason,
+        avgFps: safeAvg,
+        minFps: safeMin,
+        maxFps: safeMax,
+        dropEvents,
+        speedMultiplier: activeSpeedMultiplier
+      };
+    }
+
+    function handleGameOver() {
+      isGameOver = true;
+      isPlaying = false;
+      playSound('hit');
+      errorInfo.classList.remove('hidden');
+
+      if (score > highScore) {
+        highScore = Math.floor(score);
+        localStorage.setItem('dinoHighScore', highScore);
+      }
+
+      const durationSeconds = Math.max(0, Math.floor((Date.now() - gameStartTime) / 1000));
+      const perf = evaluatePerformanceVerdict();
+
+      const gameStats = {
+        coins: coinsCollected,
+        jumps: jumpPresses,
+        ducks: duckPresses,
+        duration: durationSeconds,
+        score: Math.floor(score),
+        gpu: {
+          renderer: gpuInfo.renderer,
+          vendor: gpuInfo.vendor,
+          gpuType: gpuInfo.gpuType,
+          tier: gpuInfo.tier,
+          webGlVersion: gpuInfo.webGlVersion,
+          avgFps: perf.avgFps,
+          minFps: perf.minFps,
+          maxFps: perf.maxFps,
+          dropEvents: perf.dropEvents,
+          speedMultiplier: perf.speedMultiplier,
+          verdict: perf.verdict,
+          reason: perf.reason
+        },
+        savedAt: Date.now()
+      };
+
+      localStorage.setItem('dinoLastGameStats', JSON.stringify(gameStats));
+      window.location.href = 'about.html#last-game-results';
+
+      draw();
+    }
+
+    function gameLoop(now) {
+      if (!isPlaying) return;
+
+      if (!lastFrameTime) lastFrameTime = now;
+      const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      recordFrameFps(rawDt);
+
+      // زمن الحركة الفعلي يتأثر بمعامل سرعة الكارت وأدائه الحالي بدون زيادة عشوائية مع الوقت
+      const effectiveDt = rawDt * activeSpeedMultiplier;
+      gameSpeed = BASE_GAME_SPEED;
+
+      score += 9 * effectiveDt;
+
+      const milestone = Math.floor(score / 100);
+      if (milestone > lastScoreMilestone) {
+        lastScoreMilestone = milestone;
+        playSound('score');
+      }
+
+      clouds.forEach((c) => {
+        c.x -= gameSpeed * 0.2 * effectiveDt;
+        if (c.x < -50) c.x = canvas.width + 30;
+      });
+
+      groundBumps.forEach((b) => {
+        b.x -= gameSpeed * effectiveDt;
+        if (b.x < -10) b.x = canvas.width + 10;
+      });
+
+      dino.update(effectiveDt);
+
+      obstacleTimer -= effectiveDt;
+      if (obstacleTimer <= 0) {
+        spawnObstacle();
+        obstacleTimer = 0.95 + Math.random() * 0.85;
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        o.x -= gameSpeed * effectiveDt;
+
+        if (o.type === 'bird') {
+          o.wingTimer += effectiveDt;
+          if (o.wingTimer >= 0.16) {
+            o.wingTimer = 0;
+            o.wingFrame = 1 - o.wingFrame;
+          }
+        }
+
+        if (checkCollision(dino, o)) {
+          handleGameOver();
+          return;
+        }
+
+        if (o.x + o.width < -20) {
+          obstacles.splice(i, 1);
+        }
+      }
+
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        c.x -= gameSpeed * effectiveDt;
+
+        const isCoinHit =
+          !c.collected &&
+          dino.x < c.x + c.radius &&
+          dino.x + dino.width > c.x - c.radius &&
+          dino.y < c.y + c.radius &&
+          dino.y + dino.height > c.y - c.radius;
+
+        if (isCoinHit) {
+          c.collected = true;
+          coinsCollected++;
+          playSound('coin');
+        }
+
+        if (c.x + c.radius < -20) {
+          coins.splice(i, 1);
+        }
+      }
+
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==========================================
+    // 7. أحداث التحكم
+    // ==========================================
+    function countJumpPress() {
+      jumpPresses++;
+      dino.jump();
+    }
+
+    function countDuckPress() {
+      duckPresses++;
+      dino.duck(true);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+
+      if (e.code === 'Space' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        if (!isPlaying && !isGameOver) {
+          startBenchmarkAndGame();
+        } else if (isGameOver) {
+          startBenchmarkAndGame();
+          return;
+        }
+        countJumpPress();
+      } else if (e.code === 'ArrowDown') {
+        e.preventDefault();
+        if (isPlaying) countDuckPress();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowDown') {
+        dino.duck(false);
+      }
+    });
+
+    document.getElementById('game-wrapper').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (!isPlaying) startBenchmarkAndGame();
+      countJumpPress();
+    });
+
+    const btnJump = document.getElementById('btn-jump');
+    const btnDuck = document.getElementById('btn-duck');
+
+    btnJump.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (!isPlaying) startBenchmarkAndGame();
+      countJumpPress();
+    });
+
+    btnDuck.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (!isPlaying) return;
+      countDuckPress();
+    });
+
+    btnDuck.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      dino.duck(false);
+    });
+
+    btnDuck.addEventListener('pointerleave', () => {
+      dino.duck(false);
+    });
+
+    draw();
+  </script>
+</body>
+</html>
